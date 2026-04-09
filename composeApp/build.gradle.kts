@@ -1,5 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinDependencyHandler
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -7,6 +8,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.composeHotReload)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 kotlin {
@@ -22,6 +24,9 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.ktor.client.okhttp)
+
+            koin(Platform.Android)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -32,6 +37,15 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+
+            // Ktor
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+            implementation(libs.ktor.client.auth)
+            implementation(libs.ktor.client.logging)
+
+            koin(Platform.Common)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -39,6 +53,8 @@ kotlin {
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutinesSwing)
+            implementation(libs.ktor.client.java)
+            koin(Platform.Desktop)
         }
     }
 }
@@ -84,4 +100,20 @@ compose.desktop {
             packageVersion = "1.0.0"
         }
     }
+}
+
+private enum class Platform {
+    Common, Android, Desktop
+}
+
+private fun KotlinDependencyHandler.koin(
+    platform: Platform
+) {
+    implementation(project.dependencies.platform(libs.koin.bom))
+    implementation(libs.koin.compose)
+
+    if (platform == Platform.Android) {
+        implementation(libs.koin.android)
+    }
+    implementation(libs.koin.core)
 }
